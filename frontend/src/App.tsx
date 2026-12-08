@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { RfqDetailPage } from './pages/RfqDetailPage'
 import { RfqListPage } from './pages/RfqListPage'
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
       <main className="main">
         <Routes>
           <Route path="/" element={<RfqListPage />} />
+          <Route path="/rfqs/:id" element={<RfqDetailPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

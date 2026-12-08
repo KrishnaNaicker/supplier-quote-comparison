@@ -7,6 +7,7 @@ import './styles/base.css'
 import './styles/layout.css'
 import './styles/forms.css'
 import './styles/table.css'
+import './styles/comparison.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
