@@ -28,6 +28,11 @@ def not_found(what: str, id_: int) -> APIError:
     return APIError(404, f"{what} {id_} not found")
 
 
+def field_error(field: str, message: str) -> APIError:
+    """A 422 for one field, in the same shape as request validation errors."""
+    return APIError(422, "Please fix 1 problem and try again", [{"field": field, "message": message}])
+
+
 def _body(message: str, errors: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     return {"message": message, "errors": errors or []}
 

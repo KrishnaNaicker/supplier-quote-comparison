@@ -43,7 +43,16 @@ def _as_utc(value: datetime) -> datetime:
 # ---------- RFQ ----------
 
 
-class RFQCreate(BaseModel):
+PAST_DATE_MESSAGE = "Cannot be in the past"
+
+
+class RFQUpdate(BaseModel):
+    """Full RFQ body for PUT.
+
+    The past-date rule depends on the stored value (an unchanged date may
+    already be in the past), so the router checks it, not this schema.
+    """
+
     model_config = ConfigDict(str_strip_whitespace=True)
 
     item_name: RequiredStr200
@@ -54,11 +63,13 @@ class RFQCreate(BaseModel):
 
     _notes_blank = field_validator("notes", mode="before")(_blank_to_none)
 
+
+class RFQCreate(RFQUpdate):
     @field_validator("delivery_date")
     @classmethod
     def delivery_date_not_in_past(cls, value: date) -> date:
         if value < date.today():
-            raise ValueError("cannot be in the past")
+            raise ValueError(PAST_DATE_MESSAGE)
         return value
 
 

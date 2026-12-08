@@ -1,19 +1,23 @@
-from fastapi import APIRouter, Depends, Query, status
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import fx
 from app.comparison import rank_quotes, round_money
 from app.db import get_db
-from app.errors import APIError, not_found
+from app.errors import field_error, not_found
 from app.models import RFQ, Quote
 from app.schemas import (
     ALLOWED_CURRENCIES,
     ComparedQuote,
     ComparisonOut,
     FxInfo,
+    PAST_DATE_MESSAGE,
     RFQCreate,
     RFQOut,
+    RFQUpdate,
     normalize_currency,
 )
 
@@ -57,6 +61,29 @@ def get_rfq(rfq_id: int, db: Session = Depends(get_db)) -> RFQOut:
     return to_rfq_out(*row)
 
 
+@router.put("/{rfq_id}", response_model=RFQOut)
+def update_rfq(rfq_id: int, payload: RFQUpdate, db: Session = Depends(get_db)) -> RFQOut:
+    rfq = get_rfq_or_404(db, rfq_id)
+    # An RFQ created weeks ago may now have a past date: keeping it is fine,
+    # only *changing* it to a past date is rejected.
+    if payload.delivery_date != rfq.delivery_date and payload.delivery_date < date.today():
+        raise field_error("delivery_date", PAST_DATE_MESSAGE)
+
+    for name, value in payload.model_dump().items():
+        setattr(rfq, name, value)
+    db.commit()
+    quote_count = db.scalar(select(func.count(Quote.id)).where(Quote.rfq_id == rfq.id)) or 0
+    return to_rfq_out(rfq, quote_count)
+
+
+@router.delete("/{rfq_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+def delete_rfq(rfq_id: int, db: Session = Depends(get_db)) -> Response:
+    """Deletes the RFQ; its quotes go with it via ON DELETE CASCADE."""
+    db.delete(get_rfq_or_404(db, rfq_id))
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/{rfq_id}/comparison", response_model=ComparisonOut)
 def compare_quotes(
     rfq_id: int,
@@ -96,8 +123,4 @@ def _validate_currency_param(value: str) -> str:
         return str(normalize_currency(value))
     except ValueError as exc:
         message = str(exc)
-        raise APIError(
-            422,
-            "Please fix 1 problem and try again",
-            [{"field": "currency", "message": message[:1].upper() + message[1:]}],
-        ) from None
+        raise field_error("currency", message[:1].upper() + message[1:]) from None
