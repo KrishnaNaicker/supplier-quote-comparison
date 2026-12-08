@@ -66,7 +66,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       response.status,
       isApiErrorBody(body)
         ? body
-        : { message: `Request failed (${response.status} ${response.statusText})`, errors: [] },
+        : {
+            // Not our API's JSON, e.g. the dev proxy's 502 when the backend is down.
+            message:
+              response.status >= 500
+                ? `The server isn't responding (${response.status}). Check that the backend is running and try again.`
+                : `Request failed (${response.status} ${response.statusText})`,
+            errors: [],
+          },
     )
   }
   return body as T

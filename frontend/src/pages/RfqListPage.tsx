@@ -36,14 +36,21 @@ export function RfqListPage() {
     return () => controller.abort()
   }, [load])
 
+  const isEmpty = state.status === 'ready' && state.rfqs.length === 0
+
   return (
     <div className="page">
       <div className="page-header">
         <div>
           <h1 className="page-title">Requests for quotation</h1>
-          <p className="page-subtitle">Soonest required delivery first.</p>
+          {state.status === 'ready' && !isEmpty && (
+            <p className="page-subtitle">
+              {state.rfqs.length} {state.rfqs.length === 1 ? 'RFQ' : 'RFQs'}, soonest required
+              delivery first.
+            </p>
+          )}
         </div>
-        {!showForm && (
+        {!showForm && !isEmpty && (
           <button type="button" className="btn btn--primary" onClick={() => setShowForm(true)}>
             New RFQ
           </button>
@@ -61,7 +68,7 @@ export function RfqListPage() {
       {state.status === 'error' && (
         <ErrorPanel title="Couldn't load RFQs" message={state.message} onRetry={() => load()} />
       )}
-      {state.status === 'ready' && state.rfqs.length === 0 && (
+      {isEmpty && (
         <EmptyState title="No RFQs yet">
           <p>Create an RFQ for an item you need, then add supplier quotes to compare them.</p>
           {!showForm && (
@@ -109,7 +116,7 @@ function RfqTable({ rfqs, onOpen }: { rfqs: RFQ[]; onOpen: (id: number) => void 
                 <td className="num">{formatQuantity(rfq.quantity)}</td>
                 <td className="cell-date">
                   {formatDate(rfq.delivery_date)}
-                  <span className="muted"> · {formatRelativeDays(rfq.delivery_date)}</span>
+                  <span className="date-relative">{formatRelativeDays(rfq.delivery_date)}</span>
                 </td>
                 <td className="num">{rfq.quote_count}</td>
               </tr>

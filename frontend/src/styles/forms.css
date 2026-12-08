@@ -133,7 +133,7 @@ select.input {
 
 @media (max-width: 900px) {
   .span-3 {
-    grid-column: 1 / -1;
+    grid-column: auto;
   }
 }
 

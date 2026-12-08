@@ -17,7 +17,7 @@ export function RfqDetails({ rfq }: { rfq: RFQ }) {
           <dt className="label">Required by</dt>
           <dd className="tabular">
             {formatDate(rfq.delivery_date)}
-            <span className="muted"> · {formatRelativeDays(rfq.delivery_date)}</span>
+            <span className="date-relative">{formatRelativeDays(rfq.delivery_date)}</span>
           </dd>
         </div>
         <div className="detail detail--notes">
