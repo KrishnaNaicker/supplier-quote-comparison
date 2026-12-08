@@ -26,7 +26,7 @@ Importing `samples/sample_quotes_with_errors.csv` (nothing is saved and every er
 | --- | --- | --- |
 | API | Python 3.11+, FastAPI | Typed request/response models, validation via Pydantic, free OpenAPI docs at `/docs` |
 | Validation | Pydantic v2 | One `QuoteCreate` schema validates both the JSON endpoint and every imported file row |
-| Database | SQLite + SQLAlchemy 2.0 (typed ORM) | Zero setup. The ORM keeps the code database-agnostic |
+| Database | SQLite + SQLAlchemy 2.1 (typed ORM) | Zero setup. The ORM keeps the code database-agnostic |
 | FX rates | httpx + Frankfurter API | Free ECB reference rates, no API key. httpx's mock transport makes FX testable offline |
 | Excel | openpyxl | Reads `.xlsx` without needing Excel or LibreOffice |
 | Tests | pytest | In-memory SQLite, FX mocked, no network |
