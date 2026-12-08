@@ -16,3 +16,7 @@ node_modules/
 
 # Company assignment document (not to be committed)
 *.docx
+
+# Frontend build output
+dist/
+*.tsbuildinfo

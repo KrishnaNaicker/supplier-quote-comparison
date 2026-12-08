@@ -15,7 +15,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Stozia RFQ – Supplier Quote Comparison", lifespan=lifespan)
+app = FastAPI(title="Quotewise API", lifespan=lifespan)
 register_error_handlers(app)
 app.include_router(rfqs.router)
 app.include_router(quotes.router)

@@ -1,0 +1,42 @@
+:root {
+  /* Colour */
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --ink: #1a1d21;
+  --ink-2: #5b6168;
+  --line: #e3e1dc;
+  --accent: #1f4e79;
+  --accent-soft: #e8eef5;
+  --best: #1e7b4f;
+  --best-soft: #e7f4ec;
+  --warn: #a15c07;
+  --warn-soft: #fdf3e1;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+
+  /* Type */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 24px;
+
+  /* Spacing (8px scale, with a 4px half-step) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  /* Shape & motion */
+  --radius: 8px;
+  --radius-sm: 4px;
+  --content-width: 1200px;
+  --transition: 150ms ease;
+  --focus-ring: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent);
+}
