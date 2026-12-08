@@ -5,7 +5,9 @@ import type { Comparison, CurrencyCode } from '../api/types'
 import { BestQuoteCard } from '../components/BestQuoteCard'
 import { ComparisonTable } from '../components/ComparisonTable'
 import { FxNote } from '../components/FxNote'
+import { ImportQuotes } from '../components/ImportQuotes'
 import { EmptyState, ErrorPanel, Loading } from '../components/PageStatus'
+import { QuoteForm } from '../components/QuoteForm'
 import { RfqDetails } from '../components/RfqDetails'
 
 const DEFAULT_CURRENCY: CurrencyCode = 'USD'
@@ -89,6 +91,7 @@ export function RfqDetailPage() {
     )
   }
 
+  const refresh = () => setReloadKey((k) => k + 1)
   const { rfq, quotes, fx } = comparison
   // Labels follow the data actually shown, not the select, while a new currency loads.
   const shownCurrency = comparison.currency
@@ -160,6 +163,16 @@ export function RfqDetailPage() {
           )}
         </div>
       </section>
+
+      <div className="forms-row">
+        <QuoteForm
+          rfqId={rfq.id}
+          currencies={currencies}
+          defaultCurrency={DEFAULT_CURRENCY}
+          onAdded={refresh}
+        />
+        <ImportQuotes rfqId={rfq.id} onImported={refresh} />
+      </div>
     </div>
   )
 }

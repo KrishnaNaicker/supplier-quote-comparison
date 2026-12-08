@@ -28,6 +28,20 @@
   flex-wrap: wrap;
 }
 
+.forms-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--s-5);
+  align-items: start;
+  margin-top: var(--s-3);
+}
+
+@media (max-width: 1024px) {
+  .forms-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---------- Details ---------- */
 
 .details-grid {

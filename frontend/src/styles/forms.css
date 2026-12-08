@@ -126,3 +126,124 @@ select.input {
     grid-column: 1 / -1;
   }
 }
+
+.span-3 {
+  grid-column: span 3;
+}
+
+@media (max-width: 900px) {
+  .span-3 {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Import ---------- */
+
+.chips {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: var(--text-sm);
+}
+
+.chip--optional {
+  border-style: dashed;
+}
+
+.chip-note {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.import-note {
+  margin-top: var(--s-3);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88px;
+  padding: var(--s-4);
+  border: 1px dashed #c9c6bf;
+  border-radius: var(--radius);
+  background: var(--bg);
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition:
+    border-color var(--transition),
+    background-color var(--transition);
+}
+
+.dropzone:hover,
+.dropzone.is-dragging {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dropzone:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.dropzone-action {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.dropzone-file {
+  font-weight: 500;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+
+/* Import error table sits inside a danger alert. */
+.table--errors {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+  border-radius: var(--radius-sm);
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+}
+
+.table--errors th,
+.table--errors td {
+  padding: 6px var(--s-3);
+  border-bottom-color: var(--danger-soft);
+}
+
+.table--errors th {
+  color: var(--danger);
+  background: transparent;
+}
+
+.table--errors .num {
+  width: 1%;
+}
