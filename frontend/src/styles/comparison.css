@@ -51,6 +51,54 @@
   margin: 0;
 }
 
+.details-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-4);
+}
+
+.details-layout .details-grid {
+  flex: 1;
+  min-width: 0;
+}
+
+.details-actions {
+  display: flex;
+  gap: var(--s-2);
+  flex-shrink: 0;
+  margin-top: -2px;
+}
+
+.confirm-bar {
+  margin-top: var(--s-5);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-4);
+}
+
+.confirm-bar-text {
+  color: var(--danger);
+  font-weight: 500;
+  flex: 1 1 260px;
+}
+
+.confirm-bar-error {
+  flex-basis: 100%;
+  order: 3;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.confirm-bar-buttons {
+  display: flex;
+  gap: var(--s-2);
+}
+
 .detail {
   display: flex;
   flex-direction: column;
@@ -207,7 +255,7 @@
 }
 
 .cell-supplier {
-  min-width: 170px;
+  min-width: 150px;
 }
 
 .supplier-name {
@@ -252,7 +300,7 @@
 }
 
 .cell-remarks {
-  min-width: 150px;
+  min-width: 130px;
   color: var(--ink-2);
   font-size: var(--text-sm);
 }
@@ -282,5 +330,78 @@
 
   .detail--notes {
     grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Row actions & inline edit ---------- */
+
+.cell-actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.table .cell-actions {
+  padding-right: var(--s-4);
+}
+
+.row-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* Stacked and wrapping, so confirming doesn't widen the column and push the table sideways. */
+.row-confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: normal;
+  text-align: right;
+  max-width: 96px;
+  margin-left: auto;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.row-confirm-buttons {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.row-confirm-error {
+  max-width: 220px;
+  white-space: normal;
+  font-weight: 400;
+}
+
+.table tbody tr.row-edit,
+.table tbody tr.row-edit:hover {
+  background: var(--bg);
+}
+
+.table tbody tr.row-edit > td {
+  padding: var(--s-4);
+}
+
+.form-card--inline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: var(--s-4) var(--s-5);
+  /* Stay in the visible part of a horizontally scrolled table on narrow screens. */
+  position: sticky;
+  left: var(--s-4);
+  max-width: min(880px, calc(100vw - 112px));
+}
+
+@media (max-width: 640px) {
+  .form-card--inline {
+    max-width: calc(100vw - 96px);
+    padding: var(--s-4);
   }
 }

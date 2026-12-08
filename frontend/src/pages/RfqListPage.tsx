@@ -59,7 +59,7 @@ export function RfqListPage() {
 
       {showForm && (
         <RfqForm
-          onCreated={(rfq) => navigate(`/rfqs/${rfq.id}`)}
+          onSaved={(rfq) => navigate(`/rfqs/${rfq.id}`)}
           onCancel={() => setShowForm(false)}
         />
       )}

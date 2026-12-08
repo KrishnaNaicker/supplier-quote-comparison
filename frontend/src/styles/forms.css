@@ -175,6 +175,7 @@ select.input {
 }
 
 .dropzone {
+  position: relative; /* contains the visually hidden file input */
   display: flex;
   align-items: center;
   justify-content: center;

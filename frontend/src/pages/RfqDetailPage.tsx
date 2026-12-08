@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, api } from '../api/client'
 import type { Comparison, CurrencyCode } from '../api/types'
 import { BestQuoteCard } from '../components/BestQuoteCard'
@@ -9,6 +9,7 @@ import { ImportQuotes } from '../components/ImportQuotes'
 import { EmptyState, ErrorPanel, Loading } from '../components/PageStatus'
 import { QuoteForm } from '../components/QuoteForm'
 import { RfqDetails } from '../components/RfqDetails'
+import { RfqForm } from '../components/RfqForm'
 
 const DEFAULT_CURRENCY: CurrencyCode = 'USD'
 
@@ -24,6 +25,12 @@ export function RfqDetailPage() {
   const [error, setError] = useState<LoadError | null>(null)
   const [loading, setLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
+
+  const navigate = useNavigate()
+  const [editingRfq, setEditingRfq] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deletingRfq, setDeletingRfq] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -93,6 +100,25 @@ export function RfqDetailPage() {
 
   const refresh = () => setReloadKey((k) => k + 1)
   const { rfq, quotes, fx } = comparison
+
+  async function deleteRfq() {
+    setDeletingRfq(true)
+    setDeleteError(null)
+    try {
+      await api.deleteRfq(rfq.id)
+      navigate('/')
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err
+      setDeleteError(err.message)
+      setDeletingRfq(false)
+    }
+  }
+
+  const quoteCount = rfq.quote_count
+  const deletePrompt =
+    quoteCount === 0
+      ? "Delete this RFQ? This can't be undone."
+      : `Delete this RFQ and its ${quoteCount} ${quoteCount === 1 ? 'quote' : 'quotes'}? This can't be undone.`
   // Labels follow the data actually shown, not the select, while a new currency loads.
   const shownCurrency = comparison.currency
 
@@ -109,7 +135,69 @@ export function RfqDetailPage() {
         </div>
       </div>
 
-      <RfqDetails rfq={rfq} />
+      {editingRfq ? (
+        <RfqForm
+          rfq={rfq}
+          onSaved={() => {
+            setEditingRfq(false)
+            refresh() // totals depend on the quantity
+          }}
+          onCancel={() => setEditingRfq(false)}
+        />
+      ) : (
+        <RfqDetails
+          rfq={rfq}
+          actions={
+            !confirmingDelete && (
+              <>
+                <button type="button" className="btn-text" onClick={() => setEditingRfq(true)}>
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="btn-text btn-text--danger"
+                  onClick={() => {
+                    setConfirmingDelete(true)
+                    setDeleteError(null)
+                  }}
+                >
+                  Delete RFQ
+                </button>
+              </>
+            )
+          }
+          footer={
+            confirmingDelete && (
+              <div className="confirm-bar" role="group" aria-label="Confirm delete RFQ">
+                <p className="confirm-bar-text">{deletePrompt}</p>
+                {deleteError && (
+                  <p className="confirm-bar-error" role="alert">
+                    {deleteError}
+                  </p>
+                )}
+                <div className="confirm-bar-buttons">
+                  <button
+                    type="button"
+                    className="btn btn--danger"
+                    onClick={deleteRfq}
+                    disabled={deletingRfq}
+                  >
+                    {deletingRfq ? 'Deleting…' : 'Delete RFQ'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    onClick={() => setConfirmingDelete(false)}
+                    disabled={deletingRfq}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )
+          }
+        />
+      )}
 
       <section className="section" aria-labelledby="comparison-title">
         <div className="section-header">
@@ -158,7 +246,13 @@ export function RfqDetailPage() {
           ) : (
             <>
               <BestQuoteCard quotes={quotes} currency={shownCurrency} />
-              <ComparisonTable quotes={quotes} currency={shownCurrency} />
+              <ComparisonTable
+                rfqId={rfq.id}
+                quotes={quotes}
+                currency={shownCurrency}
+                currencies={currencies}
+                onChanged={refresh}
+              />
             </>
           )}
         </div>
@@ -169,7 +263,7 @@ export function RfqDetailPage() {
           rfqId={rfq.id}
           currencies={currencies}
           defaultCurrency={DEFAULT_CURRENCY}
-          onAdded={refresh}
+          onSaved={refresh}
         />
         <ImportQuotes rfqId={rfq.id} onImported={refresh} />
       </div>

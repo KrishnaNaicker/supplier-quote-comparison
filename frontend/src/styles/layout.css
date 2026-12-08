@@ -151,6 +151,52 @@
   border-color: var(--ink-2);
 }
 
+.btn--danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: #951c13;
+}
+
+/* Quiet text buttons (row actions). Danger colour only on hover or when confirming. */
+.btn-text {
+  background: none;
+  border: 0;
+  padding: 2px var(--s-1);
+  border-radius: var(--radius-sm);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color var(--transition),
+    background-color var(--transition);
+}
+
+.btn-text:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.btn-text--danger:hover:not(:disabled) {
+  color: var(--danger);
+}
+
+.btn-text--danger-solid {
+  color: var(--danger);
+}
+
+.btn-text--danger-solid:hover:not(:disabled) {
+  color: #fff;
+  background: var(--danger);
+}
+
+.btn-text:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 /* ---------- Alerts ---------- */
 
 .alert {

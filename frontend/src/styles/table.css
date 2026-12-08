@@ -5,6 +5,9 @@
 
 .table-scroll {
   overflow-x: auto;
+  /* Contain absolutely positioned descendants (e.g. visually hidden labels) so they
+     are clipped by this scroller instead of widening the page. */
+  position: relative;
 }
 
 .table {

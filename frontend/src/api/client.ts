@@ -79,12 +79,17 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T
 }
 
-function postJson<T>(path: string, payload: unknown): Promise<T> {
+function sendJson<T>(method: 'POST' | 'PUT', path: string, payload: unknown): Promise<T> {
   return request<T>(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
+}
+
+/** DELETE endpoints answer 204 No Content. */
+function del(path: string): Promise<void> {
+  return request<void>(path, { method: 'DELETE' })
 }
 
 export const api = {
@@ -93,7 +98,13 @@ export const api = {
   getRfq: (id: number | string, signal?: AbortSignal) =>
     request<RFQ>(`/rfqs/${encodeURIComponent(id)}`, { signal }),
 
-  createRfq: (payload: RFQCreate) => postJson<RFQ>('/rfqs', payload),
+  createRfq: (payload: RFQCreate) => sendJson<RFQ>('POST', '/rfqs', payload),
+
+  /** Full replacement. An unchanged delivery date may already be in the past. */
+  updateRfq: (id: number, payload: RFQCreate) => sendJson<RFQ>('PUT', `/rfqs/${id}`, payload),
+
+  /** Also deletes the RFQ's quotes. */
+  deleteRfq: (id: number) => del(`/rfqs/${id}`),
 
   getComparison: (id: number | string, currency: CurrencyCode, signal?: AbortSignal) =>
     request<Comparison>(
@@ -102,7 +113,12 @@ export const api = {
     ),
 
   createQuote: (rfqId: number, payload: QuoteCreate) =>
-    postJson<Quote>(`/rfqs/${rfqId}/quotes`, payload),
+    sendJson<Quote>('POST', `/rfqs/${rfqId}/quotes`, payload),
+
+  updateQuote: (rfqId: number, quoteId: number, payload: QuoteCreate) =>
+    sendJson<Quote>('PUT', `/rfqs/${rfqId}/quotes/${quoteId}`, payload),
+
+  deleteQuote: (rfqId: number, quoteId: number) => del(`/rfqs/${rfqId}/quotes/${quoteId}`),
 
   importQuotes: (rfqId: number, file: File) => {
     const form = new FormData()

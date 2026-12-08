@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
+import { ApiError, api } from '../api/client'
 import type { ComparedQuote, CurrencyCode } from '../api/types'
 import { formatDeltaPct, formatLeadTime, formatMoney, formatUnitPrice } from '../lib/format'
+import { QuoteForm } from './QuoteForm'
 
 type SortKey = 'rank' | 'supplier' | 'converted' | 'lead'
 type SortDir = 'asc' | 'desc'
@@ -27,14 +29,52 @@ const comparators: Record<SortKey, (a: ComparedQuote, b: ComparedQuote) => numbe
   lead: (a, b) => a.lead_time_days - b.lead_time_days,
 }
 
+const COLUMN_COUNT = 10
+
 interface ComparisonTableProps {
+  rfqId: number
   quotes: ComparedQuote[] // already ranked best-first by the backend
   currency: CurrencyCode
+  currencies: CurrencyCode[]
+  /** Called after a quote was edited or deleted, to refetch the comparison. */
+  onChanged: () => void
 }
 
-export function ComparisonTable({ quotes, currency }: ComparisonTableProps) {
+export function ComparisonTable({ rfqId, quotes, currency, currencies, onChanged }: ComparisonTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>('rank')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
+  // At most one row is being edited or confirming a delete at a time.
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [confirmingId, setConfirmingId] = useState<number | null>(null)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [deleteError, setDeleteError] = useState<{ id: number; message: string } | null>(null)
+
+  function startEdit(id: number) {
+    setEditingId(id)
+    setConfirmingId(null)
+    setDeleteError(null)
+  }
+
+  function startDelete(id: number) {
+    setConfirmingId(id)
+    setEditingId(null)
+    setDeleteError(null)
+  }
+
+  async function confirmDelete(id: number) {
+    setDeletingId(id)
+    setDeleteError(null)
+    try {
+      await api.deleteQuote(rfqId, id)
+      setConfirmingId(null)
+      onChanged()
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error
+      setDeleteError({ id, message: error.message })
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   const sorted = useMemo(() => {
     const direction = sortDir === 'asc' ? 1 : -1
@@ -86,35 +126,109 @@ export function ComparisonTable({ quotes, currency }: ComparisonTableProps) {
               {sortHeader('lead', 'Lead time', true)}
               <th scope="col">Payment terms</th>
               <th scope="col">Remarks</th>
+              <th scope="col" className="cell-actions">
+                <span className="visually-hidden">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
             {sorted.map((quote) => {
               const converted = quote.currency !== currency
+              const busy = deletingId !== null
               return (
-                <tr key={quote.id} className={quote.is_best ? 'row--best' : undefined}>
-                  <td className="num cell-rank">{quote.rank}</td>
-                  <td className="cell-supplier">
-                    <span className="supplier-name">{quote.supplier_name}</span>
-                    {quote.is_best && <span className="badge badge--best">Best</span>}
-                  </td>
-                  <td className="num">
-                    {formatUnitPrice(quote.unit_price, quote.currency)}
-                  </td>
-                  <td className="num">{formatMoney(quote.total_price, quote.currency)}</td>
-                  <td className="num cell-converted">
-                    <span className="converted-total">{formatMoney(quote.converted_total, currency)}</span>
-                    {converted && (
-                      <span className="original-total">
-                        from {formatMoney(quote.total_price, quote.currency)}
-                      </span>
-                    )}
-                  </td>
-                  <td className="num cell-delta">{formatDeltaPct(quote.delta_vs_best_pct, quote.is_best)}</td>
-                  <td className="num">{formatLeadTime(quote.lead_time_days)}</td>
-                  <td className="cell-terms">{quote.payment_terms}</td>
-                  <td className="cell-remarks">{quote.remarks ?? <span className="muted">—</span>}</td>
-                </tr>
+                <Fragment key={quote.id}>
+                  <tr className={quote.is_best ? 'row--best' : undefined}>
+                    <td className="num cell-rank">{quote.rank}</td>
+                    <td className="cell-supplier">
+                      <span className="supplier-name">{quote.supplier_name}</span>
+                      {quote.is_best && <span className="badge badge--best">Best</span>}
+                    </td>
+                    <td className="num">
+                      {formatUnitPrice(quote.unit_price, quote.currency)}
+                    </td>
+                    <td className="num">{formatMoney(quote.total_price, quote.currency)}</td>
+                    <td className="num cell-converted">
+                      <span className="converted-total">{formatMoney(quote.converted_total, currency)}</span>
+                      {converted && (
+                        <span className="original-total">
+                          from {formatMoney(quote.total_price, quote.currency)}
+                        </span>
+                      )}
+                    </td>
+                    <td className="num cell-delta">{formatDeltaPct(quote.delta_vs_best_pct, quote.is_best)}</td>
+                    <td className="num">{formatLeadTime(quote.lead_time_days)}</td>
+                    <td className="cell-terms">{quote.payment_terms}</td>
+                    <td className="cell-remarks">{quote.remarks ?? <span className="muted">—</span>}</td>
+                    <td className="cell-actions">
+                      {confirmingId === quote.id ? (
+                        <div className="row-confirm" role="group" aria-label="Confirm delete">
+                          <span>Delete this quote?</span>
+                          <span className="row-confirm-buttons">
+                            <button
+                              type="button"
+                              className="btn-text btn-text--danger-solid"
+                              onClick={() => confirmDelete(quote.id)}
+                              disabled={busy}
+                            >
+                              {deletingId === quote.id ? 'Deleting…' : 'Delete'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-text"
+                              onClick={() => setConfirmingId(null)}
+                              disabled={busy}
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                          {deleteError?.id === quote.id && (
+                            <span className="row-confirm-error" role="alert">
+                              {deleteError.message}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="row-actions">
+                          <button
+                            type="button"
+                            className="btn-text"
+                            onClick={() => startEdit(quote.id)}
+                            disabled={busy || editingId === quote.id}
+                            aria-label={`Edit quote from ${quote.supplier_name}`}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-text btn-text--danger"
+                            onClick={() => startDelete(quote.id)}
+                            disabled={busy}
+                            aria-label={`Delete quote from ${quote.supplier_name}`}
+                          >
+                            Delete
+                          </button>
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                  {editingId === quote.id && (
+                    <tr className="row-edit">
+                      <td colSpan={COLUMN_COUNT}>
+                        <QuoteForm
+                          rfqId={rfqId}
+                          currencies={currencies}
+                          defaultCurrency={quote.currency}
+                          quote={quote}
+                          onSaved={() => {
+                            setEditingId(null)
+                            onChanged()
+                          }}
+                          onCancel={() => setEditingId(null)}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               )
             })}
           </tbody>
