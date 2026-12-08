@@ -150,6 +150,24 @@ def friendly_error_message(error: ErrorDetails) -> str:
         # Our own validators: "Value error, cannot be in the past" -> "Cannot be in the past"
         message = str(ctx.get("error", error["msg"]))
         return message[:1].upper() + message[1:]
-    if kind == "decimal_max_places":
-        return f"Must have at most {ctx.get('decimal_places')} decimal places"
+    simple = {
+        "greater_than": "Must be greater than {gt}",
+        "greater_than_equal": "Must be {ge} or more",
+        "less_than_equal": "Must be {le} or less",
+        "string_too_long": "Must be at most {max_length} characters",
+        "decimal_max_places": "Must have at most {decimal_places} decimal places",
+        "decimal_max_digits": "Must have at most {max_digits} digits",
+        "decimal_parsing": "Must be a number",
+        "decimal_type": "Must be a number",
+        "finite_number": "Must be a number",
+        "int_parsing": "Must be a whole number",
+        "int_type": "Must be a whole number",
+        "int_from_float": "Must be a whole number",
+        "date_from_datetime_parsing": "Must be a date in YYYY-MM-DD format",
+        "date_parsing": "Must be a date in YYYY-MM-DD format",
+        "date_type": "Must be a date in YYYY-MM-DD format",
+        "string_type": "Must be text",
+    }
+    if kind in simple:
+        return simple[kind].format(**ctx)
     return error["msg"]
