@@ -22,6 +22,9 @@ logger = logging.getLogger(__name__)
 FRANKFURTER_URL = "https://api.frankfurter.dev/v1/latest"
 TIMEOUT_SECONDS = 3.0
 CACHE_TTL_SECONDS = 6 * 60 * 60
+# After a failed live fetch, serve the fallback for a short while instead of
+# making every request wait for the timeout again while offline.
+FALLBACK_CACHE_TTL_SECONDS = 5 * 60
 FALLBACK_PATH = Path(__file__).resolve().parent.parent / "data" / "fx_fallback.json"
 
 
@@ -33,7 +36,7 @@ class FxRates:
     source: Literal["live", "fallback"]
 
 
-# base currency -> (monotonic time fetched, rates). Only live results are cached.
+# base currency -> (monotonic expiry time, rates)
 _cache: dict[str, tuple[float, FxRates]] = {}
 
 
@@ -45,23 +48,26 @@ def get_rates(base: str, client: httpx.Client | None = None) -> FxRates:
     """Rates for converting any allowed currency into `base`.
 
     Tries the live API (cached for 6 hours); on any failure falls back to the
-    bundled data/fx_fallback.json. Never raises for network problems.
+    bundled data/fx_fallback.json (cached for 5 minutes, then live is retried).
+    Never raises for network problems.
     """
     base = base.upper()
     if base not in ALLOWED_CURRENCIES:
         raise ValueError(f"Unsupported currency {base!r}")
 
     cached = _cache.get(base)
-    if cached and time.monotonic() - cached[0] < CACHE_TTL_SECONDS:
+    if cached and time.monotonic() < cached[0]:
         return cached[1]
 
     try:
         rates = _fetch_live(base, client)
+        ttl = CACHE_TTL_SECONDS
     except Exception as exc:  # network error, bad status, malformed JSON, missing currency…
         logger.warning("Live FX fetch failed for %s, using fallback rates: %s", base, exc)
-        return _load_fallback(base)
+        rates = _load_fallback(base)
+        ttl = FALLBACK_CACHE_TTL_SECONDS
 
-    _cache[base] = (time.monotonic(), rates)
+    _cache[base] = (time.monotonic() + ttl, rates)
     return rates
 
 

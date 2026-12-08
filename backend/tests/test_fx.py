@@ -85,14 +85,54 @@ def test_fallback_is_rebased_to_requested_currency():
     assert rates.rates["EUR"] == Decimal(1) / Decimal("100.751")
 
 
-def test_fallback_results_are_not_cached(real_fetch):
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_fallback_is_cached_briefly_then_live_is_retried(real_fetch, monkeypatch):
+    clock = FakeClock()
+    monkeypatch.setattr(fx.time, "monotonic", clock)
+    calls = []
+    online = False
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json=LIVE_USD) if online else httpx.Response(500)
+
+    client = mock_client(handler)
+    assert fx.get_rates("USD", client=client).source == "fallback"
+    assert len(calls) == 1
+
+    # Within 5 minutes: fallback served from cache, no new network attempt.
+    clock.now += fx.FALLBACK_CACHE_TTL_SECONDS - 1
+    assert fx.get_rates("USD", client=client).source == "fallback"
+    assert len(calls) == 1
+
+    # After 5 minutes: live is tried again, and succeeds now.
+    online = True
+    clock.now += 2
+    assert fx.get_rates("USD", client=client).source == "live"
+    assert len(calls) == 2
+
+
+def test_live_cache_expires_after_six_hours(real_fetch, monkeypatch):
+    clock = FakeClock()
+    monkeypatch.setattr(fx.time, "monotonic", clock)
     calls = []
 
-    def failing(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx.Request) -> httpx.Response:
         calls.append(request)
-        return httpx.Response(500)
+        return httpx.Response(200, json=LIVE_USD)
 
-    client = mock_client(failing)
-    assert fx.get_rates("USD", client=client).source == "fallback"
-    assert fx.get_rates("USD", client=client).source == "fallback"
-    assert len(calls) == 2  # retried: we want live rates back as soon as possible
+    client = mock_client(handler)
+    fx.get_rates("USD", client=client)
+    clock.now += fx.CACHE_TTL_SECONDS - 1
+    fx.get_rates("USD", client=client)
+    assert len(calls) == 1
+    clock.now += 2
+    fx.get_rates("USD", client=client)
+    assert len(calls) == 2
