@@ -17,6 +17,7 @@ Importing `samples/sample_quotes_with_errors.csv` (nothing is saved and every er
 - Import quotes from CSV or Excel (.xlsx), all-or-nothing, with errors listed by row and column.
 - Comparison table: total = unit price × quantity, ranked, with the best quote highlighted, % above best, and sortable columns.
 - Compare in any of 6 currencies (INR, USD, EUR, GBP, CNY, JPY) using live ECB rates, with an offline fallback.
+- Edit and delete RFQs and quotes, with an inline confirmation before deleting.
 - Validation on both sides: field errors appear under the matching input. The backend is the source of truth.
 
 ## Tech stack
@@ -62,7 +63,7 @@ Open http://localhost:5173. The Vite dev server forwards `/api` to `localhost:80
 ### Tests and build
 
 ```bash
-cd backend && pytest              # 62 tests, in-memory SQLite, no network
+cd backend && pytest              # 78 tests, in-memory SQLite, no network
 cd frontend && npm run build      # type-check (tsc) + production bundle in frontend/dist
 ```
 
@@ -176,7 +177,11 @@ All routes are under `/api`. Interactive docs are at http://localhost:8000/docs.
 | `GET` | `/api/rfqs` | List RFQs with `quote_count`, soonest delivery date first |
 | `POST` | `/api/rfqs` | Create an RFQ → `201` |
 | `GET` | `/api/rfqs/{id}` | One RFQ with `quote_count` (`404` if missing) |
+| `PUT` | `/api/rfqs/{id}` | Replace an RFQ's fields (same validation as create, see Assumptions for the date rule) |
+| `DELETE` | `/api/rfqs/{id}` | Delete an RFQ and all its quotes → `204` |
 | `POST` | `/api/rfqs/{id}/quotes` | Add a quote → `201`, includes the computed `total_price` |
+| `PUT` | `/api/rfqs/{id}/quotes/{quote_id}` | Replace a quote's fields (same validation as create) |
+| `DELETE` | `/api/rfqs/{id}/quotes/{quote_id}` | Delete a quote → `204` |
 | `POST` | `/api/rfqs/{id}/quotes/import` | Import quotes from a multipart `file` (.csv / .xlsx) → `{"imported": n}` |
 | `GET` | `/api/rfqs/{id}/comparison?currency=USD` | The RFQ, ranked quotes (`total_price`, `converted_total`, `delta_vs_best_pct`, `rank`, `is_best`), `currency` and `fx` |
 | `GET` | `/api/currencies` | The allowed currency codes |
@@ -197,7 +202,7 @@ All routes are under `/api`. Interactive docs are at http://localhost:8000/docs.
 }
 ```
 
-`404` is for a missing RFQ and `422` for any validation problem: request fields, query parameters, or import files. Import errors use `{row, column, message}` instead of `{field, message}`.
+`404` is for a missing RFQ or quote (including a quote that belongs to a different RFQ) and `422` for any validation problem: request fields, query parameters, or import files. Import errors use `{row, column, message}` instead of `{field, message}`.
 
 ## Assumptions
 
@@ -209,8 +214,9 @@ The assignment leaves these points open, so I chose:
 - **Lead time is in days.**
 - **The tie-break is lead time:** for equal totals, the faster supplier wins. Quotes equal on both are all marked best.
 - **6 currencies:** INR, USD, EUR, GBP, CNY, JPY. The comparison currency defaults to USD.
-- **No edit or delete** for RFQs or quotes, because the assignment didn't ask for them.
-- **Duplicate quotes from the same supplier are allowed.** A supplier may send a revised quote, and with no edit feature, a second quote is how that's recorded.
+- **RFQs and quotes can be edited and deleted** (deletes ask for confirmation). Edits overwrite the previous values; there's no revision history.
+- **Editing an RFQ whose delivery date has passed:** the existing date is kept as is, so other fields can still be corrected. Only *changing* the date to a past date is rejected ("Cannot be in the past").
+- **Duplicate quotes from the same supplier are allowed.** A supplier may send a revised quote; the buyer can either edit the existing quote or add the revision as a second one.
 - **Import supports CSV and XLSX.** PDF is not supported; see "What I'd improve" below.
 
 ## Tradeoffs
@@ -218,13 +224,14 @@ The assignment leaves these points open, so I chose:
 - **No Alembic:** tables are created with `metadata.create_all` on startup. That's enough for a fixed schema in a take-home; a real deployment would need migrations.
 - **SQLite:** a single file with zero setup, but not meant for concurrent writes from many users. Postgres would be the production choice (see the data model notes).
 - **No authentication or permissions**, as instructed.
+- **Last write wins on concurrent edits.** Two people editing the same RFQ or quote will silently overwrite each other; a version column with a `409` on mismatch would fix that.
 - **FX conversion is indicative.** It answers "which quote is cheapest?" using the same day's ECB reference rates for every supplier. The actual payment happens in the quote's currency at the bank's rate on the payment date, so the converted totals are labelled indicative and show their rate date.
 
 ## What I'd improve with more time
 
 - **Extract quotes from PDFs and emails with an LLM.** Real supplier quotes arrive as unstructured PDFs and emails with varied layouts, which a table parser can't handle. An LLM could pull them into the same `QuoteCreate` schema, with a review step before saving.
 - **Supplier profiles** (rating, on-time delivery history), plus weighted scoring that looks beyond price and lead time.
-- **Edit and delete, plus quote revisions** that keep a supplier's history rather than overwriting it.
+- **Quote revisions:** keep a supplier's price history instead of overwriting.
 - **Duplicate detection on import**, e.g. warning when the same supplier, price and currency already exist.
 - **Lock the FX rate at award time**, so the decision record shows the rate actually used.
 - **Postgres + Alembic** migrations.
