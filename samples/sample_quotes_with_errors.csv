@@ -1,0 +1,6 @@
+supplier_name,unit_price,currency,lead_time_days,payment_terms,remarks
+Precision Parts Pune Pvt Ltd,412.50,INR,21,Net 30,This row is valid
+,5.25,USD,28,Net 45,Row 3: missing supplier name
+Bavaria Zerspanung GmbH,-4.60,EUR,30,Net 60,Row 4: negative price
+Shenzhen Jinghong Machining Co.,31.80,XYZ,two weeks,Net 30,Row 5: bad currency and lead time
+Sheffield Precision Ltd,4.123456,GBP,26,,Row 6: too many decimals and no payment terms
