@@ -240,8 +240,10 @@
 .table--compare th,
 .table--compare td {
   vertical-align: middle;
-  padding-left: var(--s-3);
-  padding-right: var(--s-3);
+  /* Slightly tighter than other tables so all 10 columns fit the content width without
+     a horizontal scrollbar; narrow screens still scroll. */
+  padding-left: 10px;
+  padding-right: 10px;
 }
 
 .table--compare th:first-child,
@@ -255,7 +257,7 @@
 }
 
 .cell-supplier {
-  min-width: 150px;
+  min-width: 140px;
 }
 
 .supplier-name {
@@ -300,7 +302,7 @@
 }
 
 .cell-remarks {
-  min-width: 130px;
+  min-width: 112px;
   color: var(--ink-2);
   font-size: var(--text-sm);
 }
@@ -350,39 +352,31 @@
   gap: 2px;
 }
 
-/* Stacked and wrapping, so confirming doesn't widen the column and push the table sideways. */
-.row-confirm {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  white-space: normal;
-  text-align: right;
-  max-width: 96px;
-  margin-left: auto;
-  color: var(--danger);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.row-confirm-buttons {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.row-confirm-error {
-  max-width: 220px;
-  white-space: normal;
-  font-weight: 400;
-}
-
-.table tbody tr.row-edit,
-.table tbody tr.row-edit:hover {
+.table tbody tr.row-inline,
+.table tbody tr.row-inline:hover {
   background: var(--bg);
 }
 
-.table tbody tr.row-edit > td {
+.table tbody tr.row-inline > td {
   padding: var(--s-4);
+}
+
+/* Delete confirmation under a quote row; sticky like the inline edit form. */
+.confirm-bar--inline {
+  margin-top: 0;
+  position: sticky;
+  left: var(--s-4);
+  max-width: min(880px, calc(100vw - 112px));
+  white-space: normal;
+}
+
+.confirm-bar--inline .confirm-bar-text {
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.confirm-bar--inline .confirm-bar-text strong {
+  font-weight: 600;
 }
 
 .form-card--inline {

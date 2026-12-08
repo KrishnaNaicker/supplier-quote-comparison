@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, api } from '../api/client'
 import type { ComparedQuote, CurrencyCode } from '../api/types'
 import { formatDeltaPct, formatLeadTime, formatMoney, formatUnitPrice } from '../lib/format'
@@ -48,6 +48,13 @@ export function ComparisonTable({ rfqId, quotes, currency, currencies, onChanged
   const [confirmingId, setConfirmingId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [deleteError, setDeleteError] = useState<{ id: number; message: string } | null>(null)
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null)
+
+  // Put focus on Cancel (the safe choice) when a delete confirmation opens, without
+  // scrolling a horizontally scrolled table on narrow screens.
+  useEffect(() => {
+    if (confirmingId !== null) cancelDeleteRef.current?.focus({ preventScroll: true })
+  }, [confirmingId])
 
   function startEdit(id: number) {
     setEditingId(id)
@@ -135,6 +142,7 @@ export function ComparisonTable({ rfqId, quotes, currency, currencies, onChanged
             {sorted.map((quote) => {
               const converted = quote.currency !== currency
               const busy = deletingId !== null
+              const confirming = confirmingId === quote.id
               return (
                 <Fragment key={quote.id}>
                   <tr className={quote.is_best ? 'row--best' : undefined}>
@@ -160,59 +168,69 @@ export function ComparisonTable({ rfqId, quotes, currency, currencies, onChanged
                     <td className="cell-terms">{quote.payment_terms}</td>
                     <td className="cell-remarks">{quote.remarks ?? <span className="muted">—</span>}</td>
                     <td className="cell-actions">
-                      {confirmingId === quote.id ? (
-                        <div className="row-confirm" role="group" aria-label="Confirm delete">
-                          <span>Delete this quote?</span>
-                          <span className="row-confirm-buttons">
+                      <span className="row-actions">
+                        <button
+                          type="button"
+                          className="btn-text"
+                          onClick={() => startEdit(quote.id)}
+                          disabled={busy || editingId === quote.id}
+                          aria-label={`Edit quote from ${quote.supplier_name}`}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn-text btn-text--danger${confirming ? ' is-active' : ''}`}
+                          onClick={() => startDelete(quote.id)}
+                          disabled={busy || confirming}
+                          aria-label={`Delete quote from ${quote.supplier_name}`}
+                        >
+                          Delete
+                        </button>
+                      </span>
+                    </td>
+                  </tr>
+                  {confirming && (
+                    <tr className="row-inline">
+                      <td colSpan={COLUMN_COUNT}>
+                        <div
+                          className="confirm-bar confirm-bar--inline"
+                          role="group"
+                          aria-label={`Confirm delete quote from ${quote.supplier_name}`}
+                        >
+                          <p className="confirm-bar-text">
+                            Delete the quote from <strong>{quote.supplier_name}</strong>? This can't be undone.
+                          </p>
+                          {deleteError?.id === quote.id && (
+                            <p className="confirm-bar-error" role="alert">
+                              {deleteError.message}
+                            </p>
+                          )}
+                          <div className="confirm-bar-buttons">
                             <button
                               type="button"
-                              className="btn-text btn-text--danger-solid"
+                              className="btn btn--danger"
                               onClick={() => confirmDelete(quote.id)}
                               disabled={busy}
                             >
-                              {deletingId === quote.id ? 'Deleting…' : 'Delete'}
+                              {deletingId === quote.id ? 'Deleting…' : 'Delete quote'}
                             </button>
                             <button
                               type="button"
-                              className="btn-text"
+                              className="btn btn--secondary"
+                              ref={cancelDeleteRef}
                               onClick={() => setConfirmingId(null)}
                               disabled={busy}
                             >
                               Cancel
                             </button>
-                          </span>
-                          {deleteError?.id === quote.id && (
-                            <span className="row-confirm-error" role="alert">
-                              {deleteError.message}
-                            </span>
-                          )}
+                          </div>
                         </div>
-                      ) : (
-                        <span className="row-actions">
-                          <button
-                            type="button"
-                            className="btn-text"
-                            onClick={() => startEdit(quote.id)}
-                            disabled={busy || editingId === quote.id}
-                            aria-label={`Edit quote from ${quote.supplier_name}`}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-text btn-text--danger"
-                            onClick={() => startDelete(quote.id)}
-                            disabled={busy}
-                            aria-label={`Delete quote from ${quote.supplier_name}`}
-                          >
-                            Delete
-                          </button>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
+                  )}
                   {editingId === quote.id && (
-                    <tr className="row-edit">
+                    <tr className="row-inline">
                       <td colSpan={COLUMN_COUNT}>
                         <QuoteForm
                           rfqId={rfqId}

@@ -183,13 +183,10 @@
   color: var(--danger);
 }
 
-.btn-text--danger-solid {
+.btn-text--danger.is-active,
+.btn-text--danger.is-active:disabled {
   color: var(--danger);
-}
-
-.btn-text--danger-solid:hover:not(:disabled) {
-  color: #fff;
-  background: var(--danger);
+  opacity: 1;
 }
 
 .btn-text:disabled {
