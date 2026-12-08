@@ -1,0 +1,13 @@
+{
+  "_comment": "Offline fallback FX rates (ECB reference rates via Frankfurter). Units of each currency per 1 EUR.",
+  "base": "EUR",
+  "as_of": "2026-12-07",
+  "rates": {
+    "EUR": 1,
+    "USD": 1.0865,
+    "GBP": 0.8367,
+    "INR": 100.751,
+    "CNY": 7.2423,
+    "JPY": 174.31
+  }
+}
